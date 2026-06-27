@@ -9,10 +9,10 @@ Use this skill to call Ununu Gate image APIs from Codex when Codex's hosted `ima
 
 ## Quick Start
 
-Run the bundled Python script. Resolve paths relative to this `SKILL.md`.
+Run the bundled Node.js script. Resolve paths relative to this `SKILL.md`.
 
 ```bash
-python3 scripts/ununu_image.py generate \
+node scripts/ununu_image.mjs generate \
   --prompt "A clean product mockup on a white desk" \
   --output-dir ./ununu-image-output
 ```
@@ -20,7 +20,7 @@ python3 scripts/ununu_image.py generate \
 For image edits or reference-image generation:
 
 ```bash
-python3 scripts/ununu_image.py edit \
+node scripts/ununu_image.mjs edit \
   --prompt "Keep the composition, change the product color to matte black" \
   --image /absolute/path/source.png \
   --output-dir ./ununu-image-output
@@ -57,6 +57,7 @@ Use an OpenAI-compatible `/v1` base URL. If the URL omits `/v1`, the script appe
 - Use `generate` for pure text-to-image requests.
 - Use `edit` when the user provides one or more source/reference images or a mask.
 - Use model `openai/gpt-image-2` unless the user names another supported Ununu image model.
+- Require Node.js 18+ because the script uses built-in `fetch`, `FormData`, and `Blob`.
 - Prefer `response_format=b64_json`; the script saves returned base64 images as PNG files.
 - If the provider returns an HTTP error, surface the status and response body without rewriting the provider message.
 
