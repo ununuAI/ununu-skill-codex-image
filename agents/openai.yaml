@@ -1,0 +1,4 @@
+interface:
+  display_name: "Ununu Codex Image"
+  short_description: "Use Ununu image APIs from Codex"
+  default_prompt: "Use $ununu-skill-codex-image to generate or edit an image through Ununu Gate."
