@@ -36,10 +36,11 @@ The script resolves credentials in this order:
 
 1. `--api-key`
 2. `UNUNU_GATE_API_KEY`
-3. The `env_key` from `~/.codex/ununu-gate.config.toml` or `~/.codex/config.toml`, then that environment variable's value
-4. `experimental_bearer_token` from the active Codex `ununu-gate` provider config
+3. `CODEX_API_KEY`
+4. The `env_key` from `~/.codex/ununu-gate.config.toml` or `~/.codex/config.toml`, then that environment variable's value
+5. `experimental_bearer_token` from the legacy Codex `ununu-gate` provider config
 
-This means the same key used by the user's Ununu Codex provider configuration can be reused by this image skill.
+This means the same `unu-...` key used by Codex API key login can be reused by this image skill.
 
 ## Base URL
 
@@ -47,8 +48,9 @@ The script resolves the API base URL in this order:
 
 1. `--base-url`
 2. `UNUNU_GATE_BASE_URL`
-3. `base_url` from the active `ununu-gate` model provider in `~/.codex/ununu-gate.config.toml` or `~/.codex/config.toml`
-4. `http://localhost:3501/v1`
+3. `openai_base_url` from `~/.codex/config.toml`
+4. `base_url` from the legacy `ununu-gate` model provider in `~/.codex/ununu-gate.config.toml` or `~/.codex/config.toml`
+5. `https://api.ununu.ai/v1`
 
 Use an OpenAI-compatible `/v1` base URL. If the URL omits `/v1`, the script appends it for image endpoints.
 

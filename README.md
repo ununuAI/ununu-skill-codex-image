@@ -38,20 +38,26 @@ git pull
 export UNUNU_GATE_API_KEY="unu-..."
 ```
 
-本地开发可指定 Base URL：
+默认 Base URL 是正式 API：
+
+```bash
+export UNUNU_GATE_BASE_URL="https://api.ununu.ai/v1"
+```
+
+本地开发时才覆盖成本地 Gate：
 
 ```bash
 export UNUNU_GATE_BASE_URL="http://localhost:3501/v1"
 ```
 
-如果你的 Codex provider 已经使用 `env_key = "UNUNU_GATE_API_KEY"`，这个 skill 会直接复用同一个环境变量。
+如果你的 Codex 用 API key 登录，也可以在单次执行环境里复用 `CODEX_API_KEY`。如果你的旧 Codex provider 使用 `env_key = "UNUNU_GATE_API_KEY"`，这个 skill 也会继续复用同一个环境变量。
 
 脚本还会尝试读取 Codex 配置里的 Ununu provider：
 
 - `${CODEX_HOME:-$HOME/.codex}/ununu-gate.config.toml`
 - `${CODEX_HOME:-$HOME/.codex}/config.toml`
 
-支持读取里面的 `base_url`、`env_key`，以及 `experimental_bearer_token`。
+支持读取新配置里的 `openai_base_url`，也兼容旧配置里的 `base_url`、`env_key`、`experimental_bearer_token`。
 
 不要把真实 key 提交到仓库。
 

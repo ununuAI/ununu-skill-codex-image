@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import os from "node:os";
 
-const DEFAULT_BASE_URL = "http://localhost:3501/v1";
+const DEFAULT_BASE_URL = "https://api.ununu.ai/v1";
 const DEFAULT_MODEL = "openai/gpt-image-2";
 const DEFAULT_SIZE = "1024x1024";
 const DEFAULT_QUALITY = "medium";
@@ -196,6 +196,9 @@ function parseInlineTomlObject(value) {
 }
 
 function selectProvider(config) {
+  if (typeof config.openai_base_url === "string" && config.openai_base_url.trim()) {
+    return { base_url: config.openai_base_url };
+  }
   const providers = config.model_providers;
   if (!providers || typeof providers !== "object") return undefined;
   if (providers[UNUNU_PROVIDER_ID]) return providers[UNUNU_PROVIDER_ID];
@@ -214,12 +217,13 @@ function resolveApiKey(cliApiKey, providerConfig) {
   const candidates = [
     cliApiKey,
     process.env.UNUNU_GATE_API_KEY,
+    process.env.CODEX_API_KEY,
     providerConfig.env_key ? process.env[String(providerConfig.env_key)] : undefined,
     providerConfig.experimental_bearer_token
   ];
   const value = candidates.find((candidate) => typeof candidate === "string" && candidate.trim());
   if (!value) {
-    throw new UnunuImageError("Missing API key. Export UNUNU_GATE_API_KEY with the same key used by the Ununu Codex provider.");
+    throw new UnunuImageError("Missing API key. Export UNUNU_GATE_API_KEY or CODEX_API_KEY with the same unu-key used by Codex API key login.");
   }
   return value;
 }

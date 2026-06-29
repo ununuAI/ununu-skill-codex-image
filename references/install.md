@@ -15,13 +15,19 @@ mkdir -p "${CODEX_HOME:-$HOME/.codex}/skills"
 rsync -a --delete ./ "${CODEX_HOME:-$HOME/.codex}/skills/ununu-skill-codex-image/"
 ```
 
-Use the same key as the Ununu Codex provider:
+Use the same key as Codex API key login:
 
 ```bash
 export UNUNU_GATE_API_KEY="unu-..."
 ```
 
-Optional local override:
+The default base URL is the production API:
+
+```bash
+export UNUNU_GATE_BASE_URL="https://api.ununu.ai/v1"
+```
+
+Use a local override only for local Gate development:
 
 ```bash
 export UNUNU_GATE_BASE_URL="http://localhost:3501/v1"
