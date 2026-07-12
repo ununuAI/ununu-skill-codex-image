@@ -6,9 +6,17 @@ import os from "node:os";
 
 const DEFAULT_BASE_URL = "https://api.ununu.ai/v1";
 const DEFAULT_MODEL = "openai/gpt-image-2";
-const DEFAULT_SIZE = "1024x1024";
-const DEFAULT_QUALITY = "medium";
+const DEFAULT_BACKGROUND = "auto";
+const DEFAULT_SIZE = "auto";
+const DEFAULT_QUALITY = "auto";
 const DEFAULT_RESPONSE_FORMAT = "b64_json";
+const DEFAULT_OUTPUT_FORMAT = "png";
+const BACKGROUNDS = new Set(["auto", "opaque"]);
+const QUALITIES = new Set(["auto", "low", "medium", "high"]);
+const MAX_EDIT_IMAGES = 5;
+const MIN_PIXELS = 655_360;
+const MAX_PIXELS = 8_294_400;
+const MAX_EDGE = 3_840;
 const UNUNU_PROVIDER_ID = "ununu-gate";
 
 class UnunuImageError extends Error {}
@@ -50,15 +58,16 @@ function parseArgs(argv) {
     baseUrl: undefined,
     apiKey: undefined,
     model: DEFAULT_MODEL,
+    background: DEFAULT_BACKGROUND,
     size: DEFAULT_SIZE,
     quality: DEFAULT_QUALITY,
     n: 1,
     responseFormat: DEFAULT_RESPONSE_FORMAT,
+    outputFormat: DEFAULT_OUTPUT_FORMAT,
     outputDir: "ununu-image-output",
     outputPrefix: "ununu-image",
     prompt: "",
-    images: [],
-    mask: undefined
+    images: []
   };
 
   for (let index = 1; index < argv.length; index += 1) {
@@ -79,17 +88,24 @@ function parseArgs(argv) {
         args.model = value;
         break;
       case "size":
-        args.size = value;
+        args.size = parseSize(value);
+        break;
+      case "background":
+        args.background = parseEnum(value, "--background", BACKGROUNDS);
         break;
       case "quality":
-        args.quality = value;
+        args.quality = parseEnum(value, "--quality", QUALITIES);
         break;
       case "n":
-        args.n = parsePositiveInteger(value, "--n");
+        args.n = parseOutputCount(value, "--n");
         break;
       case "response-format":
-        if (value !== "b64_json" && value !== "url") usage("--response-format must be b64_json or url");
+        if (value !== "b64_json") usage("--response-format must be b64_json");
         args.responseFormat = value;
+        break;
+      case "output-format":
+        if (value !== "png") usage("--output-format must be png");
+        args.outputFormat = value;
         break;
       case "output-dir":
         args.outputDir = value;
@@ -103,9 +119,6 @@ function parseArgs(argv) {
       case "image":
         args.images.push(value);
         break;
-      case "mask":
-        args.mask = value;
-        break;
       default:
         usage(`Unknown option: --${key}`);
     }
@@ -113,6 +126,7 @@ function parseArgs(argv) {
 
   if (!args.prompt.trim()) usage("--prompt is required");
   if (args.operation === "edit" && args.images.length === 0) usage("--image is required for edit");
+  if (args.images.length > MAX_EDIT_IMAGES) usage(`edit accepts at most ${MAX_EDIT_IMAGES} --image values`);
   return args;
 }
 
@@ -120,15 +134,44 @@ function usage(message) {
   if (message) console.error(message);
   console.error(`Usage:
   node scripts/ununu_image.mjs generate --prompt "..." [--output-dir ./out]
-  node scripts/ununu_image.mjs edit --prompt "..." --image /absolute/path/source.png [--mask /absolute/path/mask.png]
+  node scripts/ununu_image.mjs edit --prompt "..." --image /absolute/path/source.png [--image /absolute/path/second.png]
 `);
   process.exit(1);
 }
 
-function parsePositiveInteger(value, label) {
+function parseOutputCount(value, label) {
   const parsed = Number(value);
-  if (!Number.isInteger(parsed) || parsed <= 0) usage(`${label} must be a positive integer`);
+  if (parsed !== 1) usage(`${label} must be 1 for Codex subscription Images`);
   return parsed;
+}
+
+function parseEnum(value, label, allowed) {
+  const normalized = value.trim().toLowerCase();
+  if (!allowed.has(normalized)) usage(`${label} must be one of ${Array.from(allowed).join(", ")}`);
+  return normalized;
+}
+
+function parseSize(value) {
+  const normalized = value.trim().toLowerCase();
+  if (normalized === "auto") return normalized;
+  const match = normalized.match(/^(\d+)x(\d+)$/);
+  if (!match) usage(sizeError());
+  const width = Number(match[1]);
+  const height = Number(match[2]);
+  const pixels = width * height;
+  if (
+    width % 16 !== 0 ||
+    height % 16 !== 0 ||
+    Math.max(width, height) > MAX_EDGE ||
+    Math.max(width, height) / Math.min(width, height) > 3 ||
+    pixels < MIN_PIXELS ||
+    pixels > MAX_PIXELS
+  ) usage(sizeError());
+  return normalized;
+}
+
+function sizeError() {
+  return "--size must be auto or WIDTHxHEIGHT with edges divisible by 16, max edge 3840, aspect ratio at most 3:1, and 655360-8294400 total pixels";
 }
 
 async function readCodexProviderConfig() {
@@ -241,10 +284,12 @@ async function generateImage(args, baseUrl, apiKey) {
   const payload = {
     model: args.model,
     prompt: args.prompt,
+    background: args.background,
     size: args.size,
     quality: args.quality,
     n: args.n,
-    response_format: args.responseFormat
+    response_format: args.responseFormat,
+    output_format: args.outputFormat
   };
   return postJson(`${baseUrl}/images/generations`, apiKey, payload);
 }
@@ -253,14 +298,15 @@ async function editImage(args, baseUrl, apiKey) {
   const form = new FormData();
   form.append("model", args.model);
   form.append("prompt", args.prompt);
+  form.append("background", args.background);
   form.append("size", args.size);
   form.append("quality", args.quality);
   form.append("n", String(args.n));
   form.append("response_format", args.responseFormat);
+  form.append("output_format", args.outputFormat);
   for (const imagePath of args.images) {
     await appendFile(form, "image", imagePath);
   }
-  if (args.mask) await appendFile(form, "mask", args.mask);
   return sendRequest(`${baseUrl}/images/edits`, {
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, Accept: "application/json" },

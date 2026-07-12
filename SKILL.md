@@ -57,10 +57,15 @@ Use an OpenAI-compatible `/v1` base URL. If the URL omits `/v1`, the script appe
 ## Operation Choice
 
 - Use `generate` for pure text-to-image requests.
-- Use `edit` when the user provides one or more source/reference images or a mask.
+- Use `edit` when the user provides one to five source/reference images.
 - Use model `openai/gpt-image-2` unless the user names another supported Ununu image model.
 - Require Node.js 18+ because the script uses built-in `fetch`, `FormData`, and `Blob`.
 - Prefer `response_format=b64_json`; the script saves returned base64 images as PNG files.
+- Match the current `gpt-image-2` contract: `background=auto|opaque`, `quality=auto|low|medium|high`, validated `size`, and `n=1`. Size and quality are independent; do not force quality to auto when size is explicit.
+- The Codex client type accepts `n`, but the real subscription Images endpoint returned only one output for `n=2`; this skill therefore rejects any `n` other than `1`.
+- Image edits accept at most five source images. Do not send `mask`; the current Codex internal Images edit request has no mask field.
+- `gpt-image-2` does not support true transparent output. Reject `background=transparent` instead of silently returning an opaque image.
+- `response_format` is compatibility-only and must be `b64_json`; `output_format` is compatibility-only and must be `png`.
 - If the provider returns an HTTP error, surface the status and response body without rewriting the provider message.
 
 ## Install Help

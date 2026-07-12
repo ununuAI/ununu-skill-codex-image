@@ -123,8 +123,9 @@ node scripts/ununu_image.mjs edit \
 node scripts/ununu_image.mjs generate \
   --model openai/gpt-image-2 \
   --prompt "..." \
-  --size 1024x1024 \
-  --quality medium \
+  --background auto \
+  --size auto \
+  --quality auto \
   --n 1 \
   --output-dir ./ununu-image-output
 ```
@@ -132,12 +133,19 @@ node scripts/ununu_image.mjs generate \
 可用参数：
 
 - `--model`：默认 `openai/gpt-image-2`
-- `--size`：默认 `1024x1024`
-- `--quality`：默认 `medium`
-- `--n`：默认 `1`
-- `--response-format`：默认 `b64_json`
+- `--background`：`auto`、`opaque`，默认 `auto`；`gpt-image-2` 不支持真正的透明输出
+- `--size`：默认 `auto`；也可传 `WIDTHxHEIGHT`。边长必须是 16 的倍数，最长边不超过 3840，长宽比不超过 3:1，总像素在 655,360 至 8,294,400 之间
+- `--quality`：`auto`、`low`、`medium`、`high`，默认 `auto`
+- `--n`：只能传 `1`
+- `--response-format`：只能是 `b64_json`
+- `--output-format`：只能是 `png`
+- `edit` 可重复传 `--image`，最少 1 张、最多 5 张；当前接口不支持 `mask`
 - `--base-url`：覆盖 `UNUNU_GATE_BASE_URL`
 - `--api-key`：覆盖 `UNUNU_GATE_API_KEY`，不推荐在命令行明文传 key
+
+Codex 官方客户端的 `n` 类型虽然是可选整数，但真实订阅 Images 接口在 `n=2` 时仍只返回一张图。为避免误导和多收请求，本脚本固定只接受 `n=1`。编辑仍可同时提供 1 至 5 张参考图，合成一张结果。
+
+`size` 和 `quality` 是独立参数：明确尺寸时不需要把质量改成 `auto`。`low` 适合快速草稿，`medium` / `high` 适合最终图；大尺寸和高质量组合通常会增加延迟与消耗。Codex 订阅内部接口可能对实际输出像素做归一化，因此客户端应以返回图片的真实像素为准。
 
 ## 错误处理
 
@@ -157,8 +165,15 @@ ununu-skill-codex-image/
 ├── SKILL.md
 ├── agents/openai.yaml
 ├── scripts/ununu_image.mjs
+├── scripts/ununu_image.test.mjs
 ├── scripts/install_to_codex.sh
 └── references/install.md
 ```
 
 `SKILL.md` 是 Codex 运行时读取的核心说明；`README.md` 是 GitHub 首页和人工安装说明。
+
+参数契约回归测试：
+
+```bash
+node --test scripts/ununu_image.test.mjs
+```
